@@ -30,9 +30,11 @@ const api = axios.create({
 // Global error interceptor to transform Axios errors into our custom ApiError
 api.interceptors.response.use(
   (response) => response.data,
-  (error: AxiosError<{ error?: string }>) => {
+  (error: AxiosError<{ error?: unknown }>) => {
     const status = error.response?.status ?? 500
-    const message = error.response?.data?.error ?? error.message ?? 'An unexpected error occurred'
+    // A host's own error page can send an object here instead of our API's string.
+    const apiMessage = error.response?.data?.error
+    const message = typeof apiMessage === 'string' ? apiMessage : error.message || 'An unexpected error occurred'
     return Promise.reject(new ApiError(status, message))
   }
 )

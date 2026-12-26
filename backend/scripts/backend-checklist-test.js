@@ -3,6 +3,8 @@ import "dotenv/config";
 import { PrismaClient } from "@prisma/client";
 import { PrismaPg } from "@prisma/adapter-pg";
 
+import { addDays, getDayOfWeek } from "../src/utils/time.js";
+
 const baseUrl = process.env.TEST_BASE_URL ?? "http://127.0.0.1:5001/api";
 
 const adapter = new PrismaPg({
@@ -12,6 +14,12 @@ const adapter = new PrismaPg({
 const prisma = new PrismaClient({
   adapter,
 });
+
+// Bookings must be in the future, so use next week's dates (at least 7 days away).
+const inAWeek = addDays(new Date().toISOString().slice(0, 10), 7);
+const monday = addDays(inAWeek, (8 - getDayOfWeek(inAWeek)) % 7);
+const tuesday = addDays(monday, 1);
+const thursday = addDays(monday, 3);
 
 async function request(method, path, body, headers = {}) {
   const response = await fetch(`${baseUrl}${path}`, {
@@ -142,8 +150,8 @@ async function main() {
         { dayOfWeek: 3, startTime: "14:00", endTime: "16:00" },
       ],
       dateOverrides: [
-        { date: "2026-03-31", isUnavailable: true },
-        { date: "2026-04-02", startTime: "13:00", endTime: "14:30" },
+        { date: tuesday, isUnavailable: true },
+        { date: thursday, startTime: "13:00", endTime: "14:30" },
       ],
     });
     assert(replaceAvailability.status === 200, "PUT /availability should return 200");
@@ -206,23 +214,23 @@ async function main() {
     assert(invalidTimezoneAvailability.status === 400, "Invalid timezone should return 400");
     results.push(["PUT /api/availability invalid timezone", "pass"]);
 
-    const blockedDateSlots = await request("GET", `/bookings/slots?slug=${updatedSlug}&date=2026-03-31`);
+    const blockedDateSlots = await request("GET", `/bookings/slots?slug=${updatedSlug}&date=${tuesday}`);
     assert(blockedDateSlots.status === 200, "Blocked date slot query should return 200");
     assert(blockedDateSlots.data.slots.length === 0, "Blocked date override should remove all slots");
     results.push(["GET /api/bookings/slots blocked date override", "pass"]);
 
-    const customOverrideSlots = await request("GET", `/bookings/slots?slug=${updatedSlug}&date=2026-04-02`);
+    const customOverrideSlots = await request("GET", `/bookings/slots?slug=${updatedSlug}&date=${thursday}`);
     assert(customOverrideSlots.status === 200, "Custom override slot query should return 200");
     assert(customOverrideSlots.data.slots.map((slot) => slot.startTime).join(",") === "13:00,13:45", "Custom override should replace weekly availability for that date");
     results.push(["GET /api/bookings/slots custom date override", "pass"]);
 
-    const detailedSlots = await request("GET", `/bookings/slots?slug=${updatedSlug}&date=2026-03-30`);
+    const detailedSlots = await request("GET", `/bookings/slots?slug=${updatedSlug}&date=${monday}`);
     assert(detailedSlots.status === 200, "GET /bookings/slots should return 200");
     assert(detailedSlots.data.slots.length === 4, "45-minute slots from 09:00-12:00 should produce 4 slots");
     assert(detailedSlots.data.slots.map((slot) => slot.startTime).join(",") === "09:00,09:45,10:30,11:15", "Slot generation should honor duration");
     results.push(["GET /api/bookings/slots", "pass"]);
 
-    const legacySlots = await request("GET", `/slots?slug=${updatedSlug}&date=2026-03-30`);
+    const legacySlots = await request("GET", `/slots?slug=${updatedSlug}&date=${monday}`);
     assert(legacySlots.status === 200, "GET /slots should return 200");
     assert(legacySlots.data.join(",") === "09:00,09:45,10:30,11:15", "Legacy slots route should mirror detailed slots");
     results.push(["GET /api/slots", "pass"]);
@@ -233,7 +241,7 @@ async function main() {
 
     const createBooking = await request("POST", "/bookings", {
       slug: updatedSlug,
-      date: "2026-03-30",
+      date: monday,
       startTime: "09:00",
       name: "Checklist Booker",
       email: "checklist@example.com",
@@ -244,7 +252,7 @@ async function main() {
 
     const duplicateBooking = await request("POST", "/bookings", {
       slug: updatedSlug,
-      date: "2026-03-30",
+      date: monday,
       startTime: "09:00",
       name: "Checklist Booker Duplicate",
       email: "checklist-duplicate@example.com",
@@ -254,7 +262,7 @@ async function main() {
 
     const invalidNameBooking = await request("POST", "/bookings", {
       slug: updatedSlug,
-      date: "2026-03-30",
+      date: monday,
       startTime: "09:45",
       name: "",
       email: "invalid-name@example.com",
@@ -264,7 +272,7 @@ async function main() {
 
     const invalidEmailBooking = await request("POST", "/bookings", {
       slug: updatedSlug,
-      date: "2026-03-30",
+      date: monday,
       startTime: "09:45",
       name: "Invalid Email",
       email: "not-an-email",
@@ -274,7 +282,7 @@ async function main() {
 
     const missingEventBooking = await request("POST", "/bookings", {
       slug: "does-not-exist",
-      date: "2026-03-30",
+      date: monday,
       startTime: "09:45",
       name: "Missing Event",
       email: "missing@example.com",
@@ -303,7 +311,7 @@ async function main() {
     assert(invalidBookingFilter.status === 400, "Invalid booking filter should return 400");
     results.push(["GET /api/bookings invalid status", "pass"]);
 
-    const slotsAfterBooking = await request("GET", `/bookings/slots?slug=${updatedSlug}&date=2026-03-30`);
+    const slotsAfterBooking = await request("GET", `/bookings/slots?slug=${updatedSlug}&date=${monday}`);
     assert(!slotsAfterBooking.data.slots.some((slot) => slot.startTime === "09:00"), "Booked slot should disappear");
     results.push(["GET /api/bookings/slots after booking", "pass"]);
 
@@ -323,13 +331,13 @@ async function main() {
     assert(cancelWithReason.data.cancellationReason === "Checklist cancellation reason", "Cancellation reason should be persisted");
     results.push(["PATCH /api/bookings/:id/cancel with reason", "pass"]);
 
-    const slotsAfterCancellation = await request("GET", `/bookings/slots?slug=${updatedSlug}&date=2026-03-30`);
+    const slotsAfterCancellation = await request("GET", `/bookings/slots?slug=${updatedSlug}&date=${monday}`);
     assert(slotsAfterCancellation.data.slots.some((slot) => slot.startTime === "09:00"), "Cancelled slot should be reusable");
     results.push(["GET /api/bookings/slots after cancellation", "pass"]);
 
     const rebookCancelledSlot = await request("POST", "/bookings", {
       slug: updatedSlug,
-      date: "2026-03-30",
+      date: monday,
       startTime: "09:00",
       name: "Rebooked",
       email: "rebooked@example.com",
@@ -390,7 +398,7 @@ async function main() {
 
     const cascadeBooking = await request("POST", "/bookings", {
       eventTypeId: tempCascadeEventTypeId,
-      date: "2026-03-30",
+      date: monday,
       startTime: "09:00",
       name: "Cascade Booker",
       email: "cascade@example.com",
@@ -486,14 +494,14 @@ async function main() {
     const [raceOne, raceTwo] = await Promise.all([
       request("POST", "/bookings", {
         eventTypeId: concurrencyEventTypeId,
-        date: "2026-03-30",
+        date: monday,
         startTime: "09:00",
         name: "Race One",
         email: "race-one@example.com",
       }),
       request("POST", "/bookings", {
         eventTypeId: concurrencyEventTypeId,
-        date: "2026-03-30",
+        date: monday,
         startTime: "09:00",
         name: "Race Two",
         email: "race-two@example.com",

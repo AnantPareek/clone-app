@@ -47,8 +47,6 @@ export default function PublicBookingPage() {
   const [event, setEvent] = useState<Awaited<ReturnType<typeof getEventTypeBySlug>> | null>(null)
   const [loadError, setLoadError] = useState<string | null>(null)
 
-  const viewerTz = useMemo(() => Intl.DateTimeFormat().resolvedOptions().timeZone, [])
-
   const now = new Date()
   const [cursorY, setCursorY] = useState(now.getFullYear())
   const [cursorM, setCursorM] = useState(now.getMonth())
@@ -158,7 +156,7 @@ export default function PublicBookingPage() {
         startTime: selectedSlot.startTime,
         name,
         email,
-        timezone: viewerTz,
+        timezone: selectedSlot.timezone,
       })
       setConfirmed(booking)
     } catch (err) {

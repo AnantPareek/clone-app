@@ -6,11 +6,12 @@ import env from "../config/env.js";
 
 const globalForPrisma = globalThis;
 
+const isLocalDatabase = ["localhost", "127.0.0.1"].includes(new URL(env.databaseUrl).hostname);
+
 const pool = new pg.Pool({
   connectionString: env.databaseUrl,
-  ssl: {
-    rejectUnauthorized: false, // Required for Render's self-signed/internal certificates
-  },
+  // Hosted databases need SSL (Render uses self-signed certificates); a local one usually has none.
+  ssl: isLocalDatabase ? false : { rejectUnauthorized: false },
 });
 
 const adapter = globalForPrisma.__prismaAdapter ?? new PrismaPg(pool);
