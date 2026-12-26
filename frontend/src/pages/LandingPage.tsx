@@ -1,10 +1,8 @@
 import React from 'react'
 import Header from '../components/Header'
 import Hero from '../components/Hero'
-import TrustedBy from '../components/landing/TrustedBy'
 import HowItWorks from '../components/landing/HowItWorks'
 import DashboardCTA from '../components/landing/DashboardCTA'
-import Testimonials from '../components/landing/Testimonials'
 import Footer from '../components/landing/Footer'
 
 const LandingPage: React.FC = () => {
@@ -14,10 +12,8 @@ const LandingPage: React.FC = () => {
       
       <main className="pt-16">
         <Hero />
-        <TrustedBy />
         <HowItWorks />
         <DashboardCTA />
-        <Testimonials />
       </main>
 
       <Footer />
