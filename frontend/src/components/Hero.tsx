@@ -7,9 +7,6 @@ const Hero: React.FC = () => {
                 <div className="grid grid-cols-1 lg:grid-cols-2 gap-16 items-start">
                     {/* Left Content */}
                     <div className="space-y-10">
-                        <div className="inline-flex items-center gap-1 px-4 py-1.5 bg-gray-50 border border-gray-100 rounded-lg text-xs font-bold text-gray-600 cursor-pointer hover:bg-gray-100 transition-colors">
-                            CalSync launches v6.3 <span className="material-symbols-outlined text-xs">chevron_right</span>
-                        </div>
                         <div className="space-y-6">
                             <h1 className="text-wall text-6xl md:text-8xl font-bold text-black max-w-lg">
                                 The better way to schedule your meetings
@@ -121,30 +118,6 @@ const Hero: React.FC = () => {
                                     <div className="py-2 bg-gray-100 rounded-lg text-sm font-bold text-gray-900 mx-1">29</div>
                                     <div className="text-sm py-2 text-gray-900 font-bold">30</div>
                                     <div className="text-sm py-2 text-gray-900 font-bold">31</div>
-                                </div>
-                            </div>
-                        </div>
-                        {/* Trust Badges Overlay */}
-                        <div className="mt-12 flex flex-wrap gap-12 items-center justify-start lg:pl-12">
-                            <div className="flex flex-col gap-1">
-                                <div className="flex text-[#00b67a]">
-                                    {[1, 2, 3, 4, 5].map((i) => (
-                                        <span key={i} className={`material-symbols-outlined text-lg ${i === 5 ? 'opacity-40' : ''}`} style={{ fontVariationSettings: "'FILL' 1" }}>star</span>
-                                    ))}
-                                </div>
-                                <div className="flex items-center gap-1">
-                                    <span className="material-symbols-outlined text-[#00b67a] text-lg" style={{ fontVariationSettings: "'FILL' 1" }}>star</span>
-                                    <span className="text-xs font-bold tracking-tight text-black">Trustpilot</span>
-                                </div>
-                            </div>
-                            <div className="flex flex-col gap-1">
-                                <div className="flex text-[#ff6154]">
-                                    {[1, 2, 3, 4, 5].map((i) => (
-                                        <span key={i} className="material-symbols-outlined text-lg" style={{ fontVariationSettings: "'FILL' 1" }}>star</span>
-                                    ))}
-                                </div>
-                                <div className="flex items-center gap-1">
-                                    <div className="w-5 h-5 rounded-full bg-[#ff6154] flex items-center justify-center text-white text-[10px] font-bold">P</div>
                                 </div>
                             </div>
                         </div>
