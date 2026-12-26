@@ -1,7 +1,6 @@
 import React from 'react'
 import Header from '../components/Header'
 import Hero from '../components/Hero'
-import NotificationBar from '../components/landing/NotificationBar'
 import TrustedBy from '../components/landing/TrustedBy'
 import HowItWorks from '../components/landing/HowItWorks'
 import DashboardCTA from '../components/landing/DashboardCTA'
@@ -14,7 +13,6 @@ const LandingPage: React.FC = () => {
       <Header />
       
       <main className="pt-16">
-        <NotificationBar />
         <Hero />
         <TrustedBy />
         <HowItWorks />
